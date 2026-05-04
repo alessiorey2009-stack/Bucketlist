@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bucket List</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d12;
+  --surface: #16161f;
+  --card: #1e1e2a;
+  --border: #2a2a3a;
+  --gold: #e8b84b;
+  --gold-dim: #a07c28;
+  --text: #f0ede8;
+  --muted: #7a7a90;
+  --green: #4ade80;
+  --green-dim: #1a4a2a;
+  --radius: 14px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: 50%;
+  transform: translateX(-50%);
+  width: 700px; height: 700px;
+  background: radial-gradient(ellipse, rgba(232,184,75,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 48px;
+  animation: riseUp 0.7s ease both;
+}
+
+header .label {
+  font-size: 0.72rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.8rem, 8vw, 5rem);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+header h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+header p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 12px;
+  font-weight: 300;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* RING */
+.ring-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  position: sticky;
+  top: 24px;
+  animation: riseUp 0.7s 0.15s ease both;
+}
+
+.ring-card h3 {
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+.ring-wrap {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 20px;
+}
+
+.ring-wrap svg {
+  transform: rotate(-90deg);
+  width: 150px; height: 150px;
+}
+
+.ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+.ring-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 408.41;
+  stroke-dashoffset: 408.41;
+  transition: stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1), stroke 0.5s;
+  filter: drop-shadow(0 0 6px rgba(232,184,75,0.5));
+}
+
+.ring-fill.complete { stroke: var(--green); filter: drop-shadow(0 0 8px rgba(74,222,128,0.6)); }
+
+.ring-label {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.ring-pct {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--gold);
+  transition: color 0.5s;
+  line-height: 1;
+}
+
+.ring-pct.complete { color: var(--green); }
+
+.ring-sub {
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ring-stats {
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.rs { text-align: center; }
+.rs strong { display: block; font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--text); }
+.rs span { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* SYNC STATUS */
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  justify-content: center;
+}
+
+.sync-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+
+.sync-dot.ok { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.sync-dot.err { background: #f87171; box-shadow: 0 0 4px #f87171; }
+.sync-dot.loading { background: var(--gold); animation: pulse 1s infinite; }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* MAIN COLUMN */
+.main-col { display: flex; flex-direction: column; gap: 20px; }
+
+/* ADD FORM */
+.add-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  animation: riseUp 0.7s 0.1s ease both;
+}
+
+.add-card h3 {
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.add-row {
+  display: flex; gap: 10px;
+}
+
+.add-row input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.add-row input::placeholder { color: var(--muted); }
+.add-row input:focus { border-color: var(--gold-dim); }
+
+.btn-add {
+  background: var(--gold);
+  color: #0d0d12;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 0.95rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.btn-add:hover { background: #f0ca6a; }
+.btn-add:active { transform: scale(0.97); }
+
+/* TASKS */
+.tasks-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  animation: riseUp 0.7s 0.2s ease both;
+}
+
+.tasks-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tasks-header h3 {
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tasks-header .filter-pills {
+  display: flex; gap: 6px;
+}
+
+.pill {
+  font-size: 0.7rem;
+  padding: 3px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.pill.active, .pill:hover {
+  background: var(--gold);
+  color: #0d0d12;
+  border-color: var(--gold);
+}
+
+.task-list { padding: 8px 0; min-height: 80px; }
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+  animation: slideIn 0.3s ease both;
+  flex-wrap: wrap;
+}
+
+.task-item:last-child { border-bottom: none; }
+.task-item:hover { background: rgba(255,255,255,0.02); }
+
+.task-item.done .task-name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.check {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s;
+  position: relative;
+  margin-top: 2px;
+}
+
+.check:hover { border-color: var(--gold); }
+
+.check.checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.check.checked::after {
+  content: '';
+  width: 6px; height: 10px;
+  border: 2px solid #0d0d12;
+  border-top: none; border-left: none;
+  transform: rotate(45deg) translate(-1px,-1px);
+}
+
+.task-body { flex: 1; min-width: 0; }
+
+.task-name {
+  font-size: 0.95rem;
+  color: var(--text);
+  transition: color 0.2s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-date {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.task-done-badge {
+  font-size: 0.65rem;
+  background: var(--green-dim);
+  color: var(--green);
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.btn-del {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.2s;
+  line-height: 1;
+  align-self: flex-start;
+}
+
+.btn-del:hover { color: #f87171; }
+
+.empty-msg {
+  text-align: center;
+  padding: 32px 20px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* PHOTO SECTION within task */
+.task-photo-area {
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.photo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.photo-thumb {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.photo-thumb:hover { transform: scale(1.04); }
+
+.photo-thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-thumb .del-photo {
+  position: absolute;
+  top: 3px; right: 3px;
+  background: rgba(0,0,0,0.7);
+  color: #f87171;
+  border: none;
+  border-radius: 50%;
+  width: 18px; height: 18px;
+  font-size: 0.6rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.photo-thumb:hover .del-photo { opacity: 1; }
+
+.btn-upload-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-upload-photo:hover {
+  border-color: var(--gold-dim);
+  color: var(--gold);
+}
+
+.btn-upload-photo input[type=file] {
+  display: none;
+}
+
+/* LIGHTBOX */
+.lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox img {
+  max-width: 90vw;
+  max-height: 88vh;
+  border-radius: 10px;
+  box-shadow: 0 0 60px rgba(0,0,0,0.8);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px; right: 28px;
+  font-size: 2rem;
+  color: var(--text);
+  cursor: pointer;
+  background: none;
+  border: none;
+  line-height: 1;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.lightbox-close:hover { opacity: 1; }
+
+/* HISTORY */
+.history-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  animation: riseUp 0.7s 0.3s ease both;
+}
+
+.history-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.history-list { padding: 0; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+  animation: slideIn 0.3s ease both;
+}
+
+.history-item:last-child { border-bottom: none; }
+
+.h-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--green);
+}
+
+.h-name { flex: 1; color: var(--text); }
+.h-time { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+
+.history-empty {
+  padding: 24px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* CELEBRATION */
+.confetti-wrap {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 999;
+  display: none;
+}
+
+.confetti-wrap.show { display: block; }
+
+@keyframes riseUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+</style>
+</head>
+<body>
+<canvas class="confetti-wrap" id="confetti-canvas"></canvas>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="Foto" />
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="label">Meine Ziele</div>
+    <h1>Bucket <em>List</em></h1>
+    <p>Träume aufschreiben. Abhaken. Leben.</p>
+  </header>
+
+  <div class="grid">
+    <!-- MAIN COLUMN -->
+    <div class="main-col">
+
+      <!-- ADD -->
+      <div class="add-card">
+        <h3>✦ Neues Ziel hinzufügen</h3>
+        <div class="add-row">
+          <input type="text" id="inp" placeholder="Was möchtest du erleben?" maxlength="120" />
+          <button class="btn-add" onclick="addTask()">Hinzufügen</button>
+        </div>
+      </div>
+
+      <!-- TASKS -->
+      <div class="tasks-card">
+        <div class="tasks-header">
+          <h3>Ziele</h3>
+          <div class="filter-pills">
+            <button class="pill active" onclick="setFilter('alle',this)">Alle</button>
+            <button class="pill" onclick="setFilter('offen',this)">Offen</button>
+            <button class="pill" onclick="setFilter('erledigt',this)">Erledigt</button>
+          </div>
+        </div>
+        <div class="task-list" id="task-list"></div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="history-card">
+        <div class="history-header">📋 Auswertung — Wann was erledigt wurde</div>
+        <div class="history-list" id="history-list"></div>
+      </div>
+
+    </div>
+
+    <!-- RING SIDEBAR -->
+    <div class="ring-card">
+      <h3>Fortschritt</h3>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">
+          <circle class="ring-bg" cx="75" cy="75" r="65"/>
+          <circle class="ring-fill" id="ring" cx="75" cy="75" r="65"/>
+        </svg>
+        <div class="ring-label">
+          <div class="ring-pct" id="ring-pct">0%</div>
+          <div class="ring-sub">Erledigt</div>
+        </div>
+      </div>
+      <div class="ring-stats">
+        <div class="rs"><strong id="rs-total">0</strong><span>Gesamt</span></div>
+        <div class="rs"><strong id="rs-done">0</strong><span>Erledigt</span></div>
+        <div class="rs"><strong id="rs-left">0</strong><span>Offen</span></div>
+      </div>
+      <div class="sync-status">
+        <div class="sync-dot loading" id="sync-dot"></div>
+        <span id="sync-text">Verbinde…</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── JSONBin Config ────────────────────────────────────────────────────
+const BIN_ID    = '69f8e87faaba8821976ea93f';
+const MASTER_KEY = '$2a$10$4U6ilMlweK0uZCc59o1VGutMqnM0DBfo7rdodiLaZO50cga904mBm';
+const BIN_URL   = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+// ── State ────────────────────────────────────────────────────────────
+let tasks = [];
+let history = [];
+let filter = 'alle';
+let saveTimer = null;
+
+// ── Sync status ───────────────────────────────────────────────────────
+function setSyncStatus(state, text) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  dot.className = 'sync-dot ' + state;
+  txt.textContent = text;
+}
+
+// ── Load from JSONBin ─────────────────────────────────────────────────
+async function loadData() {
+  setSyncStatus('loading', 'Lade Daten…');
+  try {
+    const res = await fetch(BIN_URL + '/latest', {
+      headers: { 'X-Master-Key': MASTER_KEY }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    const data = json.record;
+    tasks   = data.tasks   || [];
+    history = data.history || [];
+    setSyncStatus('ok', 'Synchronisiert');
+  } catch (e) {
+    setSyncStatus('err', 'Offline – lokal');
+    // Fallback to localStorage
+    tasks   = JSON.parse(localStorage.getItem('bl_tasks')   || '[]');
+    history = JSON.parse(localStorage.getItem('bl_history') || '[]');
+  }
+  render();
+}
+
+// ── Save to JSONBin (debounced) ───────────────────────────────────────
+function save() {
+  // Always mirror locally
+  localStorage.setItem('bl_tasks',   JSON.stringify(tasks));
+  localStorage.setItem('bl_history', JSON.stringify(history));
+
+  clearTimeout(saveTimer);
+  setSyncStatus('loading', 'Speichern…');
+  saveTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(BIN_URL, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': MASTER_KEY
+        },
+        body: JSON.stringify({ tasks, history })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncStatus('ok', 'Gespeichert ✓');
+    } catch (e) {
+      setSyncStatus('err', 'Speichern fehlgeschlagen');
+    }
+  }, 800);
+}
+
+// ── Image helpers (Base64) ────────────────────────────────────────────
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Lesefehler'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addPhotos(taskId, files) {
+  const t = tasks.find(t => t.id === taskId);
+  if (!t) return;
+  if (!t.photos) t.photos = [];
+
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    // Resize before saving to keep JSONBin under 5 MB limit
+    const b64 = await resizeImage(file, 800);
+    t.photos.push({ id: Date.now() + Math.random(), data: b64 });
+  }
+  save();
+  render();
+}
+
+function resizeImage(file, maxPx) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+      const w = Math.round(img.width  * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.78));
+    };
+    img.src = url;
+  });
+}
+
+function deletePhoto(taskId, photoId) {
+  const t = tasks.find(t => t.id === taskId);
+  if (!t || !t.photos) return;
+  t.photos = t.photos.filter(p => p.id !== photoId);
+  save();
+  render();
+}
+
+// ── Lightbox ──────────────────────────────────────────────────────────
+function openLightbox(src) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function closeLightbox(e) {
+  if (e && e.target !== document.getElementById('lightbox') && e.target !== document.querySelector('.lightbox-close')) return;
+  document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('lightbox-img').src = '';
+}
+
+// ── Add ──────────────────────────────────────────────────────────────
+function addTask() {
+  const inp = document.getElementById('inp');
+  const name = inp.value.trim();
+  if (!name) { inp.focus(); return; }
+  tasks.unshift({ id: Date.now(), name, done: false, added: new Date().toISOString(), photos: [] });
+  save();
+  inp.value = '';
+  render();
+}
+
+document.getElementById('inp').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+// ── Toggle ───────────────────────────────────────────────────────────
+function toggleTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  if (t.done) {
+    t.doneAt = new Date().toISOString();
+    history.unshift({ id, name: t.name, doneAt: t.doneAt });
+    if (history.length > 50) history.pop();
+  } else {
+    t.doneAt = null;
+    history = history.filter(h => h.id !== id);
+  }
+  save();
+  const wasAll = tasks.length > 0 && tasks.every(t => t.done);
+  render();
+  if (wasAll) celebrate();
+}
+
+// ── Delete ───────────────────────────────────────────────────────────
+function deleteTask(id) {
+  tasks   = tasks.filter(t => t.id !== id);
+  history = history.filter(h => h.id !== id);
+  save();
+  render();
+}
+
+// ── Filter ───────────────────────────────────────────────────────────
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+// ── Format date ──────────────────────────────────────────────────────
+function fmt(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('de-DE', { day:'2-digit', month:'short', year:'numeric' })
+    + ' · ' + d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+}
+
+function fmtShort(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'Gerade eben';
+  if (diff < 3600000) return Math.floor(diff/60000) + ' Min. her';
+  if (diff < 86400000) return Math.floor(diff/3600000) + ' Std. her';
+  return d.toLocaleDateString('de-DE', { day:'2-digit', month:'short' });
+}
+
+// ── Ring ─────────────────────────────────────────────────────────────
+function updateRing(pct) {
+  const circ = 2 * Math.PI * 65;
+  const ring = document.getElementById('ring');
+  const pctEl = document.getElementById('ring-pct');
+  ring.style.strokeDashoffset = circ - (pct / 100) * circ;
+  pctEl.textContent = Math.round(pct) + '%';
+  if (pct >= 100) {
+    ring.classList.add('complete');
+    pctEl.classList.add('complete');
+  } else {
+    ring.classList.remove('complete');
+    pctEl.classList.remove('complete');
+  }
+}
+
+// ── Render ───────────────────────────────────────────────────────────
+function render() {
+  const total = tasks.length;
+  const done  = tasks.filter(t => t.done).length;
+  const pct   = total ? (done / total * 100) : 0;
+
+  document.getElementById('rs-total').textContent = total;
+  document.getElementById('rs-done').textContent  = done;
+  document.getElementById('rs-left').textContent  = total - done;
+  updateRing(pct);
+
+  let visible = tasks;
+  if (filter === 'offen')    visible = tasks.filter(t => !t.done);
+  if (filter === 'erledigt') visible = tasks.filter(t => t.done);
+
+  const tl = document.getElementById('task-list');
+  if (visible.length === 0) {
+    tl.innerHTML = `<div class="empty-msg">${filter === 'alle' ? 'Noch keine Ziele. Füge dein erstes Ziel hinzu! ✨' : 'Keine Einträge in dieser Kategorie.'}</div>`;
+  } else {
+    tl.innerHTML = visible.map(t => {
+      const photos = t.photos || [];
+      const photoBlock = t.done ? `
+        <div class="task-photo-area">
+          <div class="photo-grid">
+            ${photos.map(p => `
+              <div class="photo-thumb" title="Vergrößern">
+                <img src="${p.data}" alt="Foto" onclick="openLightbox('${p.data}')" />
+                <button class="del-photo" onclick="event.stopPropagation();deletePhoto(${t.id}, ${p.id})" title="Foto löschen">✕</button>
+              </div>
+            `).join('')}
+          </div>
+          <label class="btn-upload-photo">
+            📷 Foto hinzufügen
+            <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event, ${t.id})" />
+          </label>
+        </div>
+      ` : '';
+
+      return `
+        <div class="task-item ${t.done ? 'done' : ''}">
+          <div class="check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})"></div>
+          <div class="task-body">
+            <div class="task-name">${esc(t.name)}</div>
+            <div class="task-date">Hinzugefügt: ${fmt(t.added)}</div>
+          </div>
+          ${t.done ? `<span class="task-done-badge">✓ ${fmtShort(t.doneAt)}</span>` : ''}
+          <button class="btn-del" onclick="deleteTask(${t.id})" title="Löschen">✕</button>
+          ${photoBlock}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // History
+  const hl = document.getElementById('history-list');
+  if (history.length === 0) {
+    hl.innerHTML = '<div class="history-empty">Noch nichts erledigt – du schaffst das! 🚀</div>';
+  } else {
+    hl.innerHTML = history.map(h => `
+      <div class="history-item">
+        <div class="h-dot"></div>
+        <div class="h-name">${esc(h.name)}</div>
+        <div class="h-time">${fmt(h.doneAt)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// ── Photo upload handler ──────────────────────────────────────────────
+async function handlePhotoUpload(event, taskId) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  await addPhotos(taskId, files);
+  event.target.value = ''; // reset input
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Confetti ─────────────────────────────────────────────────────────
+function celebrate() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.classList.add('show');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#e8b84b','#4ade80','#f0ede8','#60a5fa','#f87171','#a78bfa'];
+  const pieces = Array.from({length:120}, () => ({
+    x: Math.random() * canvas.width,
+    y: -10 - Math.random() * 200,
+    r: 4 + Math.random() * 6,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    vx: (Math.random() - 0.5) * 4,
+    vy: 2 + Math.random() * 4,
+    rot: Math.random() * 360,
+    rspeed: (Math.random() - 0.5) * 8,
+    alpha: 1,
+  }));
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.rspeed; p.vy += 0.05;
+      if (frame > 80) p.alpha -= 0.012;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r * 0.5);
+      ctx.restore();
+    });
+    frame++;
+    if (frame < 160) requestAnimationFrame(draw);
+    else { ctx.clearRect(0,0,canvas.width,canvas.height); canvas.classList.remove('show'); }
+  }
+  draw();
+}
+
+// ── Init ─────────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
